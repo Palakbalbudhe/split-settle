@@ -30,3 +30,39 @@ Authorization: Bearer {{login.response.body.token}}
   "description": "Hotel",
   "amount": 6000
 }
+### Register user B
+POST http://localhost:5000/api/auth/register
+Content-Type: application/json
+
+{ "name": "Rahul", "email": "rahul@gmail.com", "password": "123456" }
+
+### Login B
+# @name loginB
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{ "email": "rahul@gmail.com", "password": "123456" }
+
+### B joins group
+POST http://localhost:5000/api/groups/join
+Content-Type: application/json
+Authorization: Bearer {{loginB.response.body.token}}
+
+{ "inviteCode": "3D0AAB" }
+### A adds 900
+POST http://localhost:5000/api/expenses
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{ "groupId": "6b0ac25a90f00aea9b92a13f", "description": "Dinner", "amount": 900 }
+
+### B adds 300
+POST http://localhost:5000/api/expenses
+Content-Type: application/json
+Authorization: Bearer {{loginB.response.body.token}}
+
+{ "groupId": "6b0ac25a90f00aea9b92a13f", "description": "Petrol", "amount": 300 }
+
+### Settle up
+GET http://localhost:5000/api/expenses/group/6b0ac25a90f00aea9b92a13f/settle
+Authorization: Bearer {{login.response.body.token}}
