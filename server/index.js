@@ -12,7 +12,7 @@ mongoose
 
 app.get("/", (req, res) => res.send("API chal raha hai"));
 app.use("/api/auth", require("./routes/auth"));
-
+app.use("/api/groups", require("./routes/groups"));
 app.listen(process.env.PORT || 5000, () =>
   console.log("Server started")
 );

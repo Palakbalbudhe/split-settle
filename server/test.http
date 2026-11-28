@@ -1,3 +1,5 @@
+### Login
+# @name login
 POST http://localhost:5000/api/auth/login
 Content-Type: application/json
 
@@ -5,3 +7,16 @@ Content-Type: application/json
   "email": "test@gmail.com",
   "password": "123456"
 }
+
+### Create group
+POST http://localhost:5000/api/groups
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{
+  "name": "Goa Trip"
+}
+
+### My groups
+GET http://localhost:5000/api/groups
+Authorization: Bearer {{login.response.body.token}}
