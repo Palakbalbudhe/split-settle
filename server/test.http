@@ -20,3 +20,13 @@ Authorization: Bearer {{login.response.body.token}}
 ### My groups
 GET http://localhost:5000/api/groups
 Authorization: Bearer {{login.response.body.token}}
+### Add expense
+POST http://localhost:5000/api/expenses
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{
+  "groupId": "6b0ac25a90f00aea9b92a13f",
+  "description": "Hotel",
+  "amount": 6000
+}
