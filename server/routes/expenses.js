@@ -4,6 +4,13 @@ const Group = require("../models/Group");
 const auth = require("../middleware/auth");
 
 const router = express.Router();
+// 48 ghante tak kisi ne dispute nahi kiya to apne aap confirmed
+const AUTO_CONFIRM_MS = 48 * 60 * 60 * 1000;
+function effectiveStatus(e) {
+  if (e.status === "pending" && Date.now() - new Date(e.createdAt).getTime() > AUTO_CONFIRM_MS)
+    return "confirmed";
+  return e.status;
+}
 
 // Kharcha add karo (sabme barabar split)
 router.post("/", auth, async (req, res) => {
@@ -33,12 +40,15 @@ router.post("/", auth, async (req, res) => {
       return { user: userId, share };
     });
 
+        const others = splits.filter((s) => s.user.toString() !== req.userId);
     const expense = await Expense.create({
       group: groupId,
       description,
       amount: total,
       paidBy: req.userId,
       splits,
+      confirmedBy: [req.userId],
+      status: others.length === 0 ? "confirmed" : "pending",
     });
     res.status(201).json(expense);
   } catch (err) {
@@ -72,7 +82,8 @@ router.get("/group/:groupId/settle", auth, async (req, res) => {
     const isMember = group.members.some((m) => m._id.toString() === req.userId);
     if (!isMember) return res.status(403).json({ message: "Not a group member" });
 
-    const expenses = await Expense.find({ group: req.params.groupId });
+   const allExpenses = await Expense.find({ group: req.params.groupId });
+const expenses = allExpenses.filter((e) => effectiveStatus(e) === "confirmed");
 
     const balance = {};
     const names = {};
@@ -117,6 +128,56 @@ router.get("/group/:groupId/settle", auth, async (req, res) => {
     }));
 
     res.json({ balances, payments });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+// Kharcha confirm karo
+router.post("/:id/confirm", auth, async (req, res) => {
+  try {
+    const expense = await Expense.findById(req.params.id);
+    if (!expense) return res.status(404).json({ message: "Expense not found" });
+    if (expense.status === "disputed")
+      return res.status(400).json({ message: "Expense is disputed" });
+
+    const inSplit = expense.splits.some((s) => s.user.toString() === req.userId);
+    if (!inSplit)
+      return res.status(403).json({ message: "You are not part of this expense" });
+
+    if (!expense.confirmedBy.some((u) => u.toString() === req.userId))
+      expense.confirmedBy.push(req.userId);
+
+    const everyone = expense.splits.every(
+      (s) =>
+        s.user.toString() === expense.paidBy.toString() ||
+        expense.confirmedBy.some((u) => u.toString() === s.user.toString())
+    );
+    if (everyone) expense.status = "confirmed";
+
+    await expense.save();
+    res.json(expense);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// Kharche pe aapatti (dispute)
+router.post("/:id/dispute", auth, async (req, res) => {
+  try {
+    const expense = await Expense.findById(req.params.id);
+    if (!expense) return res.status(404).json({ message: "Expense not found" });
+
+    const inSplit = expense.splits.some((s) => s.user.toString() === req.userId);
+    if (!inSplit)
+      return res.status(403).json({ message: "You are not part of this expense" });
+    if (expense.paidBy.toString() === req.userId)
+      return res.status(400).json({ message: "You can't dispute your own expense" });
+
+    expense.status = "disputed";
+    expense.disputedBy = req.userId;
+    expense.disputeReason = req.body.reason || "";
+    await expense.save();
+    res.json(expense);
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

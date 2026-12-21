@@ -13,6 +13,10 @@ const expenseSchema = new mongoose.Schema(
       },
     ],
     category: { type: String, default: "other" },
+        status: { type: String, enum: ["pending", "confirmed", "disputed"], default: "pending" },
+    confirmedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+    disputedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    disputeReason: { type: String, default: "" },
   },
   { timestamps: true }
 );

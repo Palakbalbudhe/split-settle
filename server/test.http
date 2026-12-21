@@ -66,3 +66,58 @@ Authorization: Bearer {{loginB.response.body.token}}
 ### Settle up
 GET http://localhost:5000/api/expenses/group/6b0ac25a90f00aea9b92a13f/settle
 Authorization: Bearer {{login.response.body.token}}
+### Register C
+POST http://localhost:5000/api/auth/register
+Content-Type: application/json
+
+{ "name": "Priya", "email": "priya@gmail.com", "password": "123456" }
+
+### Login C
+# @name loginC
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{ "email": "priya@gmail.com", "password": "123456" }
+
+### C joins group
+POST http://localhost:5000/api/groups/join
+Content-Type: application/json
+Authorization: Bearer {{loginC.response.body.token}}
+
+{ "inviteCode": "3D0AAB" }
+
+### C adds 600
+POST http://localhost:5000/api/expenses
+Content-Type: application/json
+Authorization: Bearer {{loginC.response.body.token}}
+
+{ "groupId": "6b0ac25a90f00aea9b92a13f", "description": "Tickets", "amount": 600 }
+### A adds 1200 (pending rahega)
+# @name addExp
+POST http://localhost:5000/api/expenses
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{ "groupId": "6b0ac25a90f00aea9b92a13f", "description": "Dinner", "amount": 1200 }
+
+### B confirms
+POST http://localhost:5000/api/expenses/{{addExp.response.body._id}}/confirm
+Authorization: Bearer {{loginB.response.body.token}}
+
+### C confirms
+POST http://localhost:5000/api/expenses/{{addExp.response.body._id}}/confirm
+Authorization: Bearer {{loginC.response.body.token}}
+### A adds 500 (isse dispute karenge)
+# @name addExp2
+POST http://localhost:5000/api/expenses
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{ "groupId": "6b0ac25a90f00aea9b92a13f", "description": "Snacks", "amount": 500 }
+
+### B disputes
+POST http://localhost:5000/api/expenses/{{addExp2.response.body._id}}/dispute
+Content-Type: application/json
+Authorization: Bearer {{loginB.response.body.token}}
+
+{ "reason": "Amount galat hai" }
